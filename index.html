@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Solar at home</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffaf0,#16130d);--ink:light-dark(#231d10,#f6efe0);--muted:light-dark(#6b604a,#b9ad94);--card:light-dark(#ffffff,#221d14);--line:light-dark(#eadfc8,#3a3224);
+--good:#2f8f46;--sun:#f2a900;--battery:#2c6fbb;--night:#3b3f7a;--warn:#d9822b;--bad:#c8392f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px 16px 40px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:20px;margin:4px 0 0;font-weight:800}
+h2{font-size:19px;margin:0 0 8px;font-weight:800}
+.muted{color:var(--muted);font-size:15px;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Solar at home</h1>
+    <p class="muted" id="checked">Loading…</p>
+  </header>
+
+  <style>
+  .hero{border-radius:22px;padding:22px;color:#fff;display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:center;background:var(--muted)}
+  .hero svg{width:72px;height:72px}
+  .hero h2{font-size:clamp(24px,6vw,32px);line-height:1.15;margin:0 0 6px;color:#fff}
+  .hero p{margin:0;font-size:18px}
+  .hero.good{background:var(--good)}.hero.battery{background:var(--battery)}.hero.night{background:var(--night)}
+  .hero.warn{background:var(--warn)}.hero.bad{background:var(--bad)}
+  .stale{background:light-dark(#fff1d6,#3a2c10);border:1px solid var(--warn);border-radius:14px;padding:10px 14px;font-size:16px}
+  </style>
+  <section class="hero" id="hero" aria-live="polite">
+    <svg id="icon" viewBox="0 0 72 72" aria-hidden="true"></svg>
+    <div><h2 id="title">Checking…</h2><p id="text"></p></div>
+  </section>
+  <p class="stale" id="stale" hidden></p>
+
+  <style>
+  .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+  .fig p{margin:0}
+  .big{font-size:clamp(30px,8vw,40px);font-weight:800;line-height:1.1;margin:4px 0!important}
+  .meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:8px}
+  .meter i{display:block;height:100%;width:0;background:var(--battery);border-radius:6px}
+  </style>
+  <section class="figs">
+    <div class="card fig"><p class="muted">Battery</p><p class="big" id="soc">—</p><div class="meter"><i id="socbar"></i></div><p class="muted" id="socnote"></p></div>
+    <div class="card fig"><p class="muted">The city</p><p class="big" id="grid">—</p><p class="muted" id="gridnote"></p></div>
+    <div class="card fig"><p class="muted">Selling to the city</p><p class="big" id="mode">—</p><p class="muted" id="modenote"></p></div>
+  </section>
+
+  <style>
+  #chart{display:block;width:100%;height:220px}
+  #chart text{fill:var(--muted);font:13px Nunito,system-ui,sans-serif}
+  .key{display:flex;flex-wrap:wrap;gap:14px;font-size:15px;color:var(--muted);margin:6px 0 0}
+  .key span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:14px;height:10px;border-radius:3px;display:inline-block}
+  </style>
+  <section class="card" id="today">
+    <h2>Today</h2>
+    <svg id="chart" role="img" aria-label="Today's selling and buying, and battery level"></svg>
+    <div class="key">
+      <span><i class="sw" style="background:var(--good)"></i>Selling to the city</span>
+      <span><i class="sw" style="background:var(--bad)"></i>Buying from the city</span>
+      <span><i class="sw" style="background:var(--battery);height:3px"></i>Battery %</span>
+    </div>
+  </section>
+
+  <style>
+  .tips{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+  .tips li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start}
+  .tips b{display:block}
+  .dot{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
+  </style>
+  <section class="card" id="habits">
+    <h2>Good habits</h2>
+    <ul class="tips">
+      <li><span class="dot" style="background:var(--good)">✓</span><span><b>Wash and dry between 10:00 and 15:00 on sunny days.</b>That's when there's the most spare sun, and it's free.</span></li>
+      <li><span class="dot" style="background:var(--good)">✓</span><span><b>Use one big appliance at a time.</b>Kettle, oven, heater, washing machine and dishwasher each pull a lot. Together they can make the house buy from the city.</span></li>
+      <li><span class="dot" style="background:var(--bad)">✕</span><span><b>Avoid big cooking jobs early in the morning.</b>Before about 09:00 the sun is weak and busy filling the battery.</span></li>
+      <li><span class="dot" style="background:var(--bad)">✕</span><span><b>In the evening, don't run the kettle and oven together.</b>The battery runs the house after dark, and big loads empty it fast.</span></li>
+      <li><span class="dot" style="background:var(--battery)">i</span><span><b>When this page is red, switch something big off.</b>It means the house is buying power from the city.</span></li>
+    </ul>
+  </section>
+
+  <style>
+  details summary{cursor:pointer;font-weight:800;font-size:17px;min-height:44px;display:flex;align-items:center}
+  .scroll{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+  .hbar{display:inline-block;height:9px;border-radius:4px;background:var(--sun);vertical-align:middle;margin-right:6px}
+  </style>
+  <details class="card" id="detail">
+    <summary>More detail</summary>
+    <p class="muted" id="reason"></p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Day</th><th>Selling hours</th><th class="n">Imports</th><th>On</th><th>Off</th><th class="n">Battery at off</th></tr></thead>
+        <tbody id="days"></tbody>
+      </table>
+    </div>
+  </details>
+</main>
+
+<script>
+{
+  const BASE = 'https://raw.githubusercontent.com/sunny-roof-panel/sunny-roof-panel.github.io/data/';
+  const $ = (id) => document.getElementById(id);
+  const kw = (w) => (Math.abs(w) / 1000).toFixed(1) + ' kW';
+  const hhmm = (iso) => iso.slice(11, 16);
+  const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+
+  const ICONS = {
+    good: '<circle cx="36" cy="36" r="14" fill="#fff"/><g stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M36 6v8M36 58v8M6 36h8M58 36h8M15 15l6 6M51 51l6 6M15 57l6-6M51 21l6-6"/></g>',
+    battery: '<rect x="12" y="20" width="44" height="32" rx="6" fill="none" stroke="#fff" stroke-width="5"/><rect x="58" y="30" width="5" height="12" rx="2" fill="#fff"/><rect x="19" y="27" width="24" height="18" rx="2" fill="#fff"/>',
+    night: '<path d="M46 12a24 24 0 1 0 14 38A20 20 0 0 1 46 12z" fill="#fff"/>',
+    warn: '<rect x="12" y="20" width="44" height="32" rx="6" fill="none" stroke="#fff" stroke-width="5"/><rect x="58" y="30" width="5" height="12" rx="2" fill="#fff"/><rect x="19" y="27" width="9" height="18" rx="2" fill="#fff"/>',
+    bad: '<path d="M36 8 66 62H6z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M36 28v16" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle cx="36" cy="53" r="3.5" fill="#fff"/>',
+    unknown: '<circle cx="36" cy="36" r="26" fill="none" stroke="#fff" stroke-width="5"/><path d="M36 22v16l9 6" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/>'
+  };
+
+  function showStatus(s) {
+    $('hero').className = 'hero ' + (s.level || 'unknown');
+    $('icon').innerHTML = ICONS[s.level] || ICONS.unknown;
+    $('title').textContent = s.title || '';
+    $('text').textContent = s.text || '';
+    const upd = new Date(s.updated);
+    const sameDay = s.updated.slice(0, 10) === todayStr();
+    $('checked').textContent = 'Last checked ' + (sameDay ? 'today' : s.updated.slice(0, 10)) + ' at ' + hhmm(s.updated) + '. This page refreshes by itself.';
+    const ageMin = (Date.now() - upd.getTime()) / 60000;
+    const now = new Date(), hm = now.getHours() * 60 + now.getMinutes();
+    const [sh, sm] = (s.sunset || '19:30').split(':').map(Number);
+    const daytime = hm > 7 * 60 + 30 && hm < sh * 60 + sm - 60;
+    const stale = daytime && ageMin > 45;
+    $('stale').hidden = !stale;
+    if (stale) $('stale').textContent = 'No update for ' + Math.round(ageMin) + ' minutes. The automation may be having trouble. Ask for help if this stays.';
+
+    if (s.soc === null || s.soc === undefined) {
+      $('soc').textContent = '—'; $('socbar').style.width = '0';
+      $('socnote').textContent = s.night ? 'Not checked at night.' : '';
+    } else {
+      $('soc').textContent = s.soc + '%'; $('socbar').style.width = Math.max(0, Math.min(100, s.soc)) + '%';
+      $('socnote').textContent = s.battery_w > 150 ? 'Charging' : s.battery_w < -150 ? 'Running the house' : 'Resting';
+    }
+    if (s.grid_w === null || s.grid_w === undefined) { $('grid').textContent = '—'; $('gridnote').textContent = ''; }
+    else if (s.grid_w > 100) { $('grid').textContent = 'Buying'; $('grid').style.color = 'var(--bad)'; $('gridnote').textContent = kw(s.grid_w) + ' from the city'; }
+    else if (s.grid_w < -100) { $('grid').textContent = 'Selling'; $('grid').style.color = 'var(--good)'; $('gridnote').textContent = kw(s.grid_w) + ' to the city'; }
+    else { $('grid').textContent = 'Nothing'; $('grid').style.color = ''; $('gridnote').textContent = 'Not buying or selling'; }
+    $('mode').textContent = s.mode === 'export' ? 'On' : s.mode === 'battery' ? 'Off' : '—';
+    $('modenote').textContent = s.mode === 'export' ? 'Spare sun goes to the city' : s.mode === 'battery' ? 'Battery covers the house' : '';
+    $('reason').textContent = 'Last decision: ' + (s.reason || '—') + '. Imports today: ' + (s.imports_today ?? 0) + '. Sunset ' + (s.sunset || '—') + '.';
+  }
+
+  function drawChart(text) {
+    const svg = $('chart');
+    const rows = text.trim().split('\n').slice(1).map((l) => l.split(',')).map((c) => ({ t: c[0], grid: +c[1], soc: c[2] === '' ? null : +c[2] }));
+    let day = rows.filter((r) => r.t.startsWith(todayStr()));
+    let label = 'Today';
+    if (!day.length) { const last = rows.length ? rows[rows.length - 1].t.slice(0, 10) : null; day = rows.filter((r) => last && r.t.startsWith(last)); label = last ? 'Last day with readings (' + last + ')' : 'Today'; }
+    $('today').querySelector('h2').textContent = label;
+    const w = svg.clientWidth || 600, h = 220, m = { l: 44, r: 40, t: 12, b: 24 };
+    const x = (t) => { const mm = +t.slice(11, 13) * 60 + +t.slice(14, 16); return m.l + (mm - 420) / (780) * (w - m.l - m.r); };
+    const maxW = Math.max(3500, ...day.map((r) => Math.abs(r.grid)));
+    const mid = m.t + (h - m.t - m.b) * 0.62;
+    const yW = (g) => mid + (g / maxW) * (mid - m.t);  // selling (negative) goes up
+    const yS = (s) => h - m.b - s / 100 * (h - m.t - m.b);
+    let out = '';
+    for (let hr = 8; hr <= 20; hr += (w < 480 ? 4 : 2)) {
+      const t = '0000-00-00 ' + String(hr).padStart(2, '0') + ':00', xx = x(t);
+      out += `<line x1="${xx}" x2="${xx}" y1="${m.t}" y2="${h - m.b}" stroke="var(--line)"/><text x="${xx}" y="${h - 6}" text-anchor="middle">${String(hr).padStart(2, '0')}:00</text>`;
+    }
+    out += `<line x1="${m.l}" x2="${w - m.r}" y1="${mid}" y2="${mid}" stroke="var(--muted)" stroke-width="1"/>`;
+    out += `<text x="${m.l - 6}" y="${m.t + 10}" text-anchor="end">sell</text><text x="${m.l - 6}" y="${h - m.b - 4}" text-anchor="end">buy</text>`;
+    out += `<text x="${w - m.r + 6}" y="${yS(100) + 4}">100%</text><text x="${w - m.r + 6}" y="${yS(0)}">0%</text>`;
+    const bw = Math.max(2, (w - m.l - m.r) / 52 * 0.8);
+    for (const r of day) {
+      if (Math.abs(r.grid) < 30) continue;
+      const y0 = mid, y1 = yW(r.grid);
+      out += `<rect x="${x(r.t) - bw / 2}" y="${Math.min(y0, y1)}" width="${bw}" height="${Math.max(1, Math.abs(y1 - y0))}" rx="1.5" fill="${r.grid > 0 ? 'var(--bad)' : 'var(--good)'}"/>`;
+    }
+    const pts = day.filter((r) => r.soc !== null).map((r) => x(r.t).toFixed(1) + ',' + yS(r.soc).toFixed(1));
+    if (pts.length > 1) out += `<polyline points="${pts.join(' ')}" fill="none" stroke="var(--battery)" stroke-width="3" stroke-linejoin="round"/>`;
+    if (!day.length) out += `<text x="${w / 2}" y="${h / 2}" text-anchor="middle">No readings yet today. Checks start at 07:00.</text>`;
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.innerHTML = out;
+  }
+
+  function showDays(days) {
+    const tb = $('days'); tb.replaceChildren();
+    const max = Math.max(1, ...days.map((d) => d.export_hours || 0));
+    for (const d of days.slice(-14).reverse()) {
+      const tr = tb.insertRow();
+      const dt = new Date(d.date + 'T12:00:00');
+      const cells = [dt.toLocaleDateString('en-ZA', { weekday: 'short', day: 'numeric', month: 'short' }), null, d.imports, d.first_on || '—', d.still_on ? 'still on' : (d.last_off || '—'), d.off_soc === null ? '—' : d.off_soc + '%'];
+      cells.forEach((v, i) => {
+        const td = tr.insertCell();
+        if (i === 1) { const b = document.createElement('span'); b.className = 'hbar'; b.style.width = ((d.export_hours || 0) / max * 70) + 'px'; td.append(b, document.createTextNode(d.export_hours === null ? '—' : d.export_hours + ' h')); }
+        else td.textContent = v;
+        if (i === 2 || i === 5) td.className = 'n';
+      });
+    }
+  }
+
+  let lastReadings = '';
+  async function load() {
+    const bust = '?t=' + Math.floor(Date.now() / 60000);
+    try {
+      const [s, r, d] = await Promise.all([
+        fetch(BASE + 'status.json' + bust, { cache: 'no-store' }).then((x) => x.json()),
+        fetch(BASE + 'readings.csv' + bust, { cache: 'no-store' }).then((x) => x.text()),
+        fetch(BASE + 'days.json' + bust, { cache: 'no-store' }).then((x) => x.json())
+      ]);
+      showStatus(s); lastReadings = r; drawChart(r); showDays(d);
+    } catch (e) {
+      $('checked').textContent = 'Could not load the latest information. Check the internet connection; the page will try again.';
+    }
+  }
+  load();
+  setInterval(load, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+  const ro = new ResizeObserver(() => { if (lastReadings) drawChart(lastReadings); });
+  ro.observe($('chart'));
+}
+</script>
+</body>
+</html>
