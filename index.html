@@ -43,6 +43,69 @@ h2{font-size:19px;margin:0 0 8px;font-weight:800}
   <p class="stale" id="stale" hidden></p>
 
   <style>
+  #flow svg{display:block;width:100%;max-width:520px;margin:0 auto;height:auto}
+  #flow text{font:700 15px Nunito,system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+  #flow text.sub{font-weight:600;font-size:13px;fill:var(--muted)}
+  .wire{fill:none;stroke:var(--line);stroke-width:8;stroke-linecap:round}
+  .pulse{fill:none;stroke-width:8;stroke-linecap:round;stroke-dasharray:2 16;opacity:0;transition:opacity .4s}
+  .pulse.on{opacity:1}
+  .pulse.sun{stroke:var(--sun)}.pulse.sell{stroke:var(--good)}.pulse.buy{stroke:var(--bad)}.pulse.bat{stroke:var(--battery)}
+  @media (prefers-reduced-motion:no-preference){
+    .pulse.on{animation:fwd var(--dur,1.5s) linear infinite}
+    .pulse.on.rev{animation-name:rev}
+  }
+  @keyframes fwd{to{stroke-dashoffset:-36}}
+  @keyframes rev{to{stroke-dashoffset:36}}
+  .node{fill:var(--card);stroke:var(--line);stroke-width:2}
+  .dim{opacity:.35}
+  </style>
+  <section class="card" id="flow">
+    <h2>Right now</h2>
+    <svg viewBox="-24 0 408 340" role="img" aria-label="How power is flowing right now between the sun, the house, the battery and the city">
+      <path class="wire" d="M180 78V128"/>
+      <path class="wire" d="M150 182 L86 236"/>
+      <path class="wire" d="M210 182 L274 236"/>
+      <path id="p-sun" class="pulse sun" d="M180 78V128"/>
+      <path id="p-bat" class="pulse bat" d="M150 182 L86 236"/>
+      <path id="p-city" class="pulse" d="M210 182 L274 236"/>
+
+      <g id="n-sun">
+        <circle cx="180" cy="44" r="30" class="node"/>
+        <g id="sun-rays" stroke="var(--sun)" stroke-width="4" stroke-linecap="round">
+          <path d="M180 22v6M180 60v6M158 44h6M196 44h6M164.5 28.5l4 4M191.5 55.5l4 4M164.5 59.5l4-4M191.5 32.5l4-4"/>
+        </g>
+        <circle id="sun-core" cx="180" cy="44" r="9" fill="var(--sun)"/>
+        <path id="moon" d="M186 30a15 15 0 1 0 8 26a12 12 0 0 1-8-26z" fill="var(--night)" style="display:none"/>
+      </g>
+      <text id="t-sun" x="268" y="40">Sun</text>
+      <text id="t-sun2" class="sub" x="268" y="58"></text>
+
+      <g>
+        <circle cx="180" cy="160" r="36" class="node"/>
+        <path d="M160 162 180 144 200 162M165 158v18h30v-18" fill="none" stroke="var(--ink)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+        <rect x="176" y="165" width="8" height="11" rx="1" fill="var(--ink)"/>
+      </g>
+      <text x="268" y="156">House</text>
+
+      <g>
+        <circle cx="66" cy="262" r="34" class="node"/>
+        <rect x="48" y="248" width="34" height="28" rx="4" fill="none" stroke="var(--ink)" stroke-width="3"/>
+        <rect x="82" y="257" width="4" height="10" rx="1" fill="var(--ink)"/>
+        <rect id="bat-fill" x="51" y="251" width="0" height="22" rx="2" fill="var(--battery)"/>
+      </g>
+      <text x="66" y="314">Battery</text>
+      <text id="t-bat" class="sub" x="66" y="330"></text>
+
+      <g>
+        <circle cx="294" cy="262" r="34" class="node"/>
+        <path d="M294 240l-12 44M294 240l12 44M286 254h16M283 266h22M294 240v44" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <text x="294" y="314">City</text>
+      <text id="t-city" class="sub" x="294" y="330"></text>
+    </svg>
+  </section>
+
+  <style>
   .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
   .fig p{margin:0}
   .big{font-size:clamp(30px,8vw,40px);font-weight:800;line-height:1.1;margin:4px 0!important}
@@ -126,6 +189,44 @@ h2{font-size:19px;margin:0 0 8px;font-weight:800}
     unknown: '<circle cx="36" cy="36" r="26" fill="none" stroke="#fff" stroke-width="5"/><path d="M36 22v16l9 6" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/>'
   };
 
+
+  function setPulse(id, on, cls, rev, w) {
+    const el = $(id);
+    el.setAttribute('class', 'pulse ' + cls + (on ? ' on' : '') + (rev ? ' rev' : ''));
+    const k = Math.abs(w || 0) / 1000;
+    el.style.setProperty('--dur', Math.max(0.5, 2.6 - k * 0.6).toFixed(2) + 's');
+  }
+
+  function drawFlow(s) {
+    const g = s.grid_w, b = s.battery_w, have = g !== null && g !== undefined;
+    const night = !!s.night;
+    $('sun-rays').style.display = night ? 'none' : '';
+    $('sun-core').style.display = night ? 'none' : '';
+    $('moon').style.display = night ? '' : 'none';
+    $('bat-fill').setAttribute('width', s.soc === null || s.soc === undefined ? 0 : (28 * Math.max(0, Math.min(100, s.soc)) / 100).toFixed(1));
+
+    const spare = have ? Math.max(0, -g) + Math.max(0, b || 0) : 0;
+    const sunOn = !night && have && (spare > 100 || (g <= 100 && (b ?? 0) >= -100));
+    setPulse('p-sun', sunOn, 'sun', false, Math.max(spare, 800));
+    $('t-sun2').textContent = night ? 'Down' : !have ? '' : spare > 100 ? kw(spare) + ' spare' : sunOn ? 'Covering the house' : 'Weak';
+
+    let batOn = false, batRev = false, batW = b, batTxt = '';
+    if (have && b !== null && b !== undefined) {
+      if (b > 100) { batOn = true; batTxt = 'Charging ' + kw(b); }
+      else if (b < -100) { batOn = true; batRev = true; batTxt = 'Running house ' + kw(b); }
+      else batTxt = 'Resting';
+    } else if (night || s.mode === 'battery') { batOn = true; batRev = true; batW = 500; batTxt = 'Running the house'; }
+    if (s.soc !== null && s.soc !== undefined) batTxt = s.soc + '% · ' + batTxt;
+    setPulse('p-bat', batOn, 'bat', batRev, batW);
+    $('t-bat').textContent = batTxt;
+
+    let cOn = false, cRev = false, cCls = 'sell', cTxt = have ? 'Nothing' : '';
+    if (have && g < -100) { cOn = true; cTxt = 'Selling ' + kw(g); }
+    else if (have && g > 100) { cOn = true; cRev = true; cCls = 'buy'; cTxt = 'Buying ' + kw(g); }
+    setPulse('p-city', cOn, cCls, cRev, g);
+    $('t-city').textContent = cTxt;
+  }
+
   function showStatus(s) {
     $('hero').className = 'hero ' + (s.level || 'unknown');
     $('icon').innerHTML = ICONS[s.level] || ICONS.unknown;
@@ -155,6 +256,7 @@ h2{font-size:19px;margin:0 0 8px;font-weight:800}
     else { $('grid').textContent = 'Nothing'; $('grid').style.color = ''; $('gridnote').textContent = 'Not buying or selling'; }
     $('mode').textContent = s.mode === 'export' ? 'On' : s.mode === 'battery' ? 'Off' : '—';
     $('modenote').textContent = s.mode === 'export' ? 'Spare sun goes to the city' : s.mode === 'battery' ? 'Battery covers the house' : '';
+    drawFlow(s);
     $('reason').textContent = 'Last decision: ' + (s.reason || '—') + '. Imports today: ' + (s.imports_today ?? 0) + '. Sunset ' + (s.sunset || '—') + '.';
   }
 
