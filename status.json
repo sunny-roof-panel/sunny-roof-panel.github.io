@@ -1,0 +1,15 @@
+{
+ "updated": "2026-12-26T22:04:58+02:00",
+ "mode": "battery",
+ "level": "night",
+ "title": "Night: the battery is running the house",
+ "text": "Use one big appliance at a time, like the kettle, oven or heater. Checks start again at 07:00.",
+ "reason": "night, export already off until tomorrow",
+ "grid_w": null,
+ "soc": null,
+ "battery_w": null,
+ "reading_age_min": null,
+ "imports_today": 2,
+ "sunset": "19:58",
+ "night": true
+}
