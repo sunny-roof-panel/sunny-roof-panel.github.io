@@ -106,7 +106,8 @@ h2{font-size:19px;margin:0 0 8px;font-weight:800}
   </section>
 
   <style>
-  .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+  .figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  @media (max-width:340px){.figs{grid-template-columns:minmax(0,1fr)}}
   .fig p{margin:0}
   .big{font-size:clamp(30px,8vw,40px);font-weight:800;line-height:1.1;margin:4px 0!important}
   .meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:8px}
@@ -116,6 +117,31 @@ h2{font-size:19px;margin:0 0 8px;font-weight:800}
     <div class="card fig"><p class="muted">Battery</p><p class="big" id="soc">—</p><div class="meter"><i id="socbar"></i></div><p class="muted" id="socnote"></p></div>
     <div class="card fig"><p class="muted">The city</p><p class="big" id="grid">—</p><p class="muted" id="gridnote"></p></div>
     <div class="card fig"><p class="muted">Selling to the city</p><p class="big" id="mode">—</p><p class="muted" id="modenote"></p></div>
+    <div class="card fig"><p class="muted">Selling time today</p><p class="big" id="selltime">—</p><p class="muted" id="sunset"></p></div>
+  </section>
+
+  <style>
+  .wx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .wxday{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 10px;align-items:center}
+  .wxday svg{width:44px;height:44px;grid-row:span 2}
+  .wxday b{font-size:17px}
+  .wxday span{color:var(--muted);font-size:14px}
+  .strip{grid-column:1/-1;display:flex;align-items:flex-end;gap:2px;height:38px;margin-top:6px}
+  .strip i{flex:1;border-radius:2px 2px 0 0;background:var(--line);min-height:2px}
+  .strip i.hi{background:var(--sun)}
+  .strip i.past{opacity:.35}
+  .striplab{grid-column:1/-1;display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+  .wxtip{margin:14px 0 0;font-size:17px;font-weight:600}
+  @media (max-width:340px){.wx{grid-template-columns:minmax(0,1fr)}}
+  </style>
+  <section class="card" id="weather">
+    <h2>Sun forecast</h2>
+    <div class="wx">
+      <div class="wxday" id="wx0"><svg viewBox="0 0 44 44" aria-hidden="true"></svg><b>Today</b><span></span><div class="strip"></div><div class="striplab"><span>07:00</span><span>13:00</span><span>19:00</span></div></div>
+      <div class="wxday" id="wx1"><svg viewBox="0 0 44 44" aria-hidden="true"></svg><b>Tomorrow</b><span></span><div class="strip"></div><div class="striplab"><span>07:00</span><span>13:00</span><span>19:00</span></div></div>
+    </div>
+    <p class="wxtip" id="wxtip">Loading the forecast…</p>
+    <p class="muted">Yellow bars are strong-sun hours. Forecast from Open-Meteo.</p>
   </section>
 
   <style>
@@ -248,7 +274,7 @@ h2{font-size:19px;margin:0 0 8px;font-weight:800}
       $('socnote').textContent = s.night ? 'Not checked at night.' : '';
     } else {
       $('soc').textContent = s.soc + '%'; $('socbar').style.width = Math.max(0, Math.min(100, s.soc)) + '%';
-      $('socnote').textContent = s.battery_w > 150 ? 'Charging' : s.battery_w < -150 ? 'Running the house' : 'Resting';
+      $('socnote').textContent = (s.battery_w === null || s.battery_w === undefined) ? (s.mode === 'battery' ? 'Running the house' : '') : s.battery_w > 150 ? 'Charging' : s.battery_w < -150 ? 'Running the house' : 'Resting';
     }
     if (s.grid_w === null || s.grid_w === undefined) { $('grid').textContent = '—'; $('gridnote').textContent = ''; }
     else if (s.grid_w > 100) { $('grid').textContent = 'Buying'; $('grid').style.color = 'var(--bad)'; $('gridnote').textContent = kw(s.grid_w) + ' from the city'; }
@@ -310,6 +336,15 @@ h2{font-size:19px;margin:0 0 8px;font-weight:800}
     }
   }
 
+
+  function showToday(days, s) {
+    const t = days.find((d) => d.date === todayStr());
+    const h = t && t.export_hours !== null ? t.export_hours : 0;
+    const hrs = Math.floor(h), mins = Math.round((h - hrs) * 60);
+    $('selltime').textContent = h <= 0 ? 'None yet' : (hrs ? hrs + 'h ' : '') + String(mins).padStart(hrs ? 2 : 1, '0') + 'm';
+    $('sunset').textContent = s.sunset ? 'Sun sets at ' + s.sunset : '';
+  }
+
   let lastReadings = '';
   async function load() {
     const bust = '?t=' + Math.floor(Date.now() / 60000);
@@ -319,11 +354,72 @@ h2{font-size:19px;margin:0 0 8px;font-weight:800}
         fetch(BASE + 'readings.csv' + bust, { cache: 'no-store' }).then((x) => x.text()),
         fetch(BASE + 'days.json' + bust, { cache: 'no-store' }).then((x) => x.json())
       ]);
-      showStatus(s); lastReadings = r; drawChart(r); showDays(d);
+      showStatus(s); lastReadings = r; drawChart(r); showDays(d); showToday(d, s);
     } catch (e) {
       $('checked').textContent = 'Could not load the latest information. Check the internet connection; the page will try again.';
     }
   }
+
+  const WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=-33.92&longitude=18.42&daily=weather_code,temperature_2m_max,sunshine_duration&hourly=shortwave_radiation&timezone=Africa%2FJohannesburg&forecast_days=2';
+  const STRONG = 550;   // W/m2 of sunlight that counts as strong sun
+  function wxIcon(code) {
+    const sun = '<circle cx="22" cy="22" r="8" fill="var(--sun)"/><g stroke="var(--sun)" stroke-width="3" stroke-linecap="round"><path d="M22 5v5M22 34v5M5 22h5M34 22h5M10 10l3.5 3.5M30.5 30.5 34 34M10 34l3.5-3.5M30.5 13.5 34 10"/></g>';
+    const cloud = (x, y, c) => `<path d="M${x} ${y}h18a7 7 0 0 0 0-14 10 10 0 0 0-19 3 6 6 0 0 0 1 11z" fill="${c}"/>`;
+    if (code <= 1) return sun;
+    if (code === 2) return '<circle cx="16" cy="16" r="7" fill="var(--sun)"/>' + cloud(12, 34, 'var(--muted)');
+    if (code >= 51) return cloud(9, 26, 'var(--muted)') + '<g stroke="var(--battery)" stroke-width="3" stroke-linecap="round"><path d="M14 31l-2 6M22 31l-2 6M30 31l-2 6"/></g>';
+    return cloud(9, 30, 'var(--muted)');
+  }
+  function wxWord(code) {
+    if (code <= 1) return 'Sunny'; if (code === 2) return 'Partly cloudy'; if (code === 3) return 'Cloudy';
+    if (code === 45 || code === 48) return 'Foggy'; if (code >= 95) return 'Storms'; if (code >= 51) return 'Rain'; return 'Cloudy';
+  }
+  function bestWindow(hours) {
+    let best = null, cur = null;
+    for (const h of hours) {
+      if (h.w >= STRONG) { cur = cur ? { a: cur.a, b: h.hr } : { a: h.hr, b: h.hr }; if (!best || cur.b - cur.a > best.b - best.a) best = { ...cur }; }
+      else cur = null;
+    }
+    return best;
+  }
+  async function loadWeather() {
+    try {
+      const j = await fetch(WX_URL).then((x) => x.json());
+      const nowH = new Date().getHours();
+      const days = j.daily.time.map((date, i) => {
+        const hours = j.hourly.time.map((t, k) => ({ t, w: j.hourly.shortwave_radiation[k] })).filter((h) => h.t.startsWith(date))
+          .map((h) => ({ hr: +h.t.slice(11, 13), w: h.w || 0 })).filter((h) => h.hr >= 7 && h.hr <= 19);
+        return { date, code: j.daily.weather_code[i], tmax: Math.round(j.daily.temperature_2m_max[i]), sunH: j.daily.sunshine_duration[i] / 3600, hours };
+      });
+      days.forEach((d, i) => {
+        const box = $('wx' + i);
+        box.querySelector('svg').innerHTML = wxIcon(d.code);
+        box.querySelector('span').textContent = wxWord(d.code) + ', ' + d.tmax + '°C';
+        box.querySelector('.strip').replaceChildren(...d.hours.map((h) => {
+          const bar = document.createElement('i');
+          bar.style.height = Math.max(5, Math.min(100, h.w / 10)) + '%';
+          bar.className = (h.w >= STRONG ? 'hi' : '') + (i === 0 && h.hr < nowH ? ' past' : '');
+          bar.title = String(h.hr).padStart(2, '0') + ':00';
+          return bar;
+        }));
+      });
+      const [t, m] = days;
+      const left = t.hours.filter((h) => h.hr >= nowH);
+      const win = bestWindow(left.length ? left : t.hours);
+      const strongToday = t.hours.filter((h) => h.w >= STRONG).length, strongTom = m.hours.filter((h) => h.w >= STRONG).length;
+      const fmt = (h) => String(h).padStart(2, '0') + ':00';
+      let tip;
+      if (nowH >= 16 || !win) tip = strongTom >= 4 ? 'Tomorrow looks good: best sun about ' + fmt(bestWindow(m.hours).a) + ' to ' + fmt(bestWindow(m.hours).b + 1) + '.' : 'Not much strong sun ahead. Spread big jobs out and use one at a time.';
+      else tip = 'Best time for big jobs today: ' + fmt(win.a) + ' to ' + fmt(win.b + 1) + '.';
+      if (nowH < 16 && strongToday >= 4 && strongTom <= strongToday / 2) tip += ' Tomorrow looks cloudier, so do the washing today.';
+      else if (nowH < 16 && strongToday < 3 && strongTom >= 5) tip += ' Tomorrow looks sunnier, so wait if you can.';
+      $('wxtip').textContent = tip;
+    } catch (e) {
+      $('wxtip').textContent = 'The forecast is not available right now.';
+    }
+  }
+  loadWeather();
+  setInterval(loadWeather, 60 * 60 * 1000);
   load();
   setInterval(load, 5 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
