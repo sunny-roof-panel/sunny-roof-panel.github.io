@@ -1,0 +1,15 @@
+{
+ "updated": "2027-01-02T13:30:14+02:00",
+ "mode": "export",
+ "level": "good",
+ "title": "Lots of spare sun",
+ "text": "A great time for the washing machine, dishwasher, ironing or pool pump.",
+ "reason": "no import (grid -3627 W)",
+ "grid_w": -3627,
+ "soc": 92,
+ "battery_w": 788,
+ "reading_age_min": 1.1,
+ "imports_today": 0,
+ "sunset": "20:00",
+ "night": false
+}
